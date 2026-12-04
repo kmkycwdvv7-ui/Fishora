@@ -4,10 +4,11 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {join,extname} from 'node:path';
+const leaflet=process.env.F26_LEAFLET;
 const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const source=fileURLToPath(new URL('../',import.meta.url));
 const dir='/Fishora/';
-const allowed=new Set(['index.html','interface.css','chart.svg','weather.css','station-weather.js','station-index.json','data.js','terrain.js','fishora-app-v25.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const allowed=new Set(['index.html','interface.css','chart.svg','weather.css','station-weather.js','station-index.json','local-stations.json','data.js','terrain.js','fishora-app-v26.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
 const types={'.json':'application/json','.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 let outage=false;const server=createServer(async(req,res)=>{
  if(outage){res.writeHead(503).end('offline network fixture');return}
@@ -28,7 +29,13 @@ try {
   try{
    // Only provider responses are mocked. Local navigations and the service
    // worker use real browser networking, including the offline reload.
-   await c.route(u=>u.origin!==new URL(site).origin,r=>r.abort());
+   let tileRequests=0, signalTile; const tileSeen=new Promise(r=>{signalTile=r;});
+   await c.route(u=>u.origin!==new URL(site).origin,r=>{
+    const u=new URL(r.request().url());
+    if(leaflet&&u.hostname==='unpkg.com'&&/leaflet\.(js|css)$/.test(u.pathname))return r.fulfill({path:join(leaflet,u.pathname.split('/').pop()),headers:{'access-control-allow-origin':'*'}});
+    if(leaflet&&u.hostname==='tile.openstreetmap.org'){tileRequests++;signalTile(true);return r.fulfill({status:200, contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64')});}
+    return r.abort();
+   });
    await c.addInitScript(data=>{
     const real=window.fetch.bind(window);
     window.fetch=(input,init)=>{
@@ -36,7 +43,7 @@ try {
      const url=new URL(raw,window.location.href);
      if(url.origin===window.location.origin)return real(input,init);
      let result;
-     if(url.hostname==='geocoding-api.open-meteo.com')result={results:[{name:'Alicante',admin1:'Valencia',country:'Espagne',country_code:'ES',latitude:38.34,longitude:-0.48}]};
+     if(url.hostname==='geocoding-api.open-meteo.com')result={results:[url.searchParams.get('name')==='Marbella'?{name:'Marbella',admin1:'Andalousie',country:'Espagne',country_code:'ES',latitude:36.51543,longitude:-4.88583}:{name:'Alicante',admin1:'Valencia',country:'Espagne',country_code:'ES',latitude:38.34,longitude:-0.48}]};
      else if(url.hostname==='api.open-meteo.com')result=data;
      else if(url.hostname==='www.datamask.org'){
       const id=url.pathname.split('/').pop();
@@ -80,15 +87,24 @@ try {
    await page.getByRole('button',{name:'Actualiser les conditions'}).click();
    await page.getByText('Conditions actualisées et conservées sur cet appareil.',{exact:true}).waitFor();
    await page.getByRole('button',{name:'Voir les stations météo'}).click();
-   let dlg=page.getByRole('dialog',{name:'Stations météo alentour'});
+   let dlg=page.getByRole('dialog',{name:'Carte des stations météo'});
+   await dlg.locator('.st-list [data-id=LEAL]').click();
    await dlg.locator('.st-facts').getByText(/1\s?030/).first().waitFor();
-   assert.ok(await dlg.locator('.st-pin').count()>=1);
+   assert.ok(await dlg.locator('.st-list button').count()>=1);
+   if(leaflet){
+    await dlg.locator('.st-map-pin').first().waitFor();
+    let timer;
+    try{assert.ok(await Promise.race([tileSeen,new Promise(r=>{timer=setTimeout(()=>r(false),5000);})]));}finally{clearTimeout(timer);}
+    assert.ok(tileRequests>0);
+    const oldMap=await dlg.locator('#stationMap').elementHandle();
+    await dlg.locator('.st-list [data-id=LEAL]').click();
+    assert.ok(await oldMap.evaluate(e=>e.isConnected));
+   }
    const id=await dlg.locator('.st-observation .over').textContent();
    assert.match(id,/LEAL/);
    const fav=dlg.getByRole('button',{name:'Mettre en favori'});
    await fav.click();
    assert.equal(await dlg.getByRole('button',{name:'Retirer des favoris'}).getAttribute('aria-pressed'),'true');
-   assert.match(await dlg.getByRole('link',{name:'Voir la station sur la carte'}).getAttribute('href'),/^https:\/\/www\.openstreetmap\.org\//);
    await dlg.getByRole('button',{name:'Fermer'}).click();
    await page.getByText('Priorité au repli.',{exact:true}).waitFor();
    assert.equal(await page.locator('.field-slots').count(),0);
@@ -101,6 +117,9 @@ try {
    await page.getByText('4 signalements',{exact:true}).waitFor();
 
    await page.getByRole('button',{name:'Préparer ma sortie'}).click();
+   if(!await page.locator('.prep-options').evaluate(e=>e.open))await page.locator('.prep-options summary').click();
+   await page.getByRole('button',{name:'Pêche intensive'}).click();
+   await page.getByLabel(/Montage et bas de ligne de rechange/).check();
    await page.getByLabel('Matériel disponible').selectOption('es');
    await page.getByLabel('Technique',{exact:true}).selectOption('leurres');
    let txt=await page.locator('.field-shell').innerText();
@@ -122,11 +141,13 @@ try {
    await page.getByText('Rivière de démonstration',{exact:true}).waitFor();
    assert.match(await page.locator('.field-shell').innerText(),/Vérifier la berge nord|hors connexion/i);
    assert.match(await page.locator('.field-shell').innerText(),/Leurre de test/);
+   assert.ok(await page.getByLabel(/Montage et bas de ligne de rechange/).isChecked());
    await page.getByRole('button',{name:'Voir les stations météo'}).click();
-   dlg=page.getByRole('dialog',{name:'Stations météo alentour'});
+   dlg=page.getByRole('dialog',{name:'Carte des stations météo'});
    await dlg.getByText(/Relevé enregistré/).waitFor();
    assert.equal(await dlg.getByRole('button',{name:'Actualiser le relevé'}).isEnabled(),false);
    await dlg.getByRole('button',{name:'Fermer'}).click();
+   if(!await page.locator('.prep-options').evaluate(e=>e.open))await page.locator('.prep-options summary').click();
    await page.getByLabel('Ce que j’observe').selectOption('rising');
    await page.getByText('Priorité au repli.',{exact:true}).waitFor();
    assert.equal(await page.locator('.field-slots').count(),0);
@@ -148,6 +169,27 @@ try {
     }
 
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),width+' '+role);
+   }
+   if(width===390&&process.env.FE_BROWSER!=='webkit'){
+    await c.setOffline(false);
+    await page.goto(site+'#terrain');
+    if(!await page.locator('.prep-options').evaluate(e=>e.open))await page.locator('.prep-options summary').click();
+    await page.getByRole('button',{name:'Ville, pays ou GPS'}).click();
+    await page.getByLabel('Ville ou zone').fill('Marbella');
+    await page.getByLabel('Milieu').selectOption('sea');
+    await page.getByRole('button',{name:'Chercher la ville'}).click();
+    await page.locator('#terrainGeoResults button').first().click();
+    await page.getByRole('button',{name:'Voir les stations météo'}).click();
+    const m=page.getByRole('dialog',{name:'Carte des stations météo'});
+    for(const id of ['PORT-MARBELLA','ES-6076X','ES-6083X'])await m.locator('.st-list [data-id="'+id+'"]').waitFor();
+    await m.locator('.st-list [data-id="ES-6076X"]').click();
+    assert.match(await m.getByRole('link',{name:/Consulter les relevés/}).getAttribute('href'),/aemet\.es.*6076X/);
+    await m.getByRole('button',{name:'Fermer'}).click();
+    await page.getByRole('heading',{name:'Prépare ton sac'}).waitFor();
+    assert.match(await page.locator('.prep-board').innerText(),/Junta de Andalucía/);
+    assert.ok(!await page.getByLabel(/Montage et bas de ligne de rechange/).isChecked());
+    await page.getByRole('button',{name:'Vacances'}).click();
+    assert.ok(await page.getByLabel(/Un seul montage polyvalent/).isVisible());
    }
    const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('fishora_v2_data')));
    assert.equal(data.gear[0].name,'Leurre de test');

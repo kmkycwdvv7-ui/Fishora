@@ -32,3 +32,14 @@ test('recent nearby unfavorable observations can warn; distant, future or old on
  const thunder=payload(s.id,undefined,4);thunder.decoded.weather=[{descriptor:'TS',raw:'VCTS'}];
  assert.match(station.caution(zone,s,station.normalize(thunder,s.id),now),/Orage/);
 });
+
+test('Marbella has more than airport coverage; marine metadata goes beyond Spain',()=>{
+ const local=require('../local-stations.json'), airports=require('../station-index.json');
+ const ref={lat:36.51543,lon:-4.88583,confirmed:true};
+ const rows=station.nearby([...airports,...local],ref,18);
+ for(const id of ['PORT-MARBELLA','ES-6076X','ES-6083X'])assert.ok(rows.some(x=>x.id===id),id);
+ assert.ok(rows.every((r,i)=>i===0||rows[i-1].km<=r.km));
+ const pacific=station.nearby(local,{lat:21.30,lon:-157.86,confirmed:true},18);
+ assert.ok(pacific.some(r=>r.type==='ndbc'));
+ assert.ok(!station.validId('B-../test'));
+});
