@@ -52,7 +52,7 @@ try{
  assert.equal(await q.evaluate(()=>document.body.dataset.theme),'dark');
  await q.goto(url+'#gear');await q.getByRole('heading',{name:'Mon matériel'}).waitFor();
  await q.getByText('Leurre de test',{exact:true}).waitFor();
- assert.ok(await q.evaluate(()=>caches.keys().then(keys=>keys.includes('fishora-v2-6-carte-1'))));
+ assert.ok(await q.evaluate(()=>caches.keys().then(keys=>keys.includes('fishora-v2-6-carte-2'))));
  await c.setOffline(true);
  await q.reload();await q.getByText('Leurre de test',{exact:true}).waitFor();
  console.log('PASS upgrade V2.2 → V2.6, stockage inchangé et accès hors ligne');

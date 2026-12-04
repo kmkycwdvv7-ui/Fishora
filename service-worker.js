@@ -1,6 +1,6 @@
 'use strict';
 // Only Fishora files are stored here. No batch download of maps or remote APIs.
-const CACHE='fishora-v2-6-carte-1';
+const CACHE='fishora-v2-6-carte-2';
 const APP=['./','./index.html','./interface.css','./chart.svg','./data.js','./terrain.js','./weather.css','./station-weather.js','./station-index.json','./local-stations.json','./fishora-app-v26.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const scoped=name=>new URL(name,self.registration.scope).href;
 const assets=new Set(APP.map(scoped));
