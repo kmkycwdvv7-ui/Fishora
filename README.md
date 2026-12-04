@@ -23,3 +23,13 @@ Les scénarios navigateur utilisent Playwright. Les fournisseurs de données son
 ## Retour arrière
 
 Revenir en une opération au contenu du commit V2.2 `69379bac67ba269ce9a9c64d98de88e5bc42461d` (annuler le commit de livraison sur `main`, sans réécrire l’historique). Contrôler le nouveau déploiement Pages à la même adresse. Demander aux appareils déjà passés en V2.4 de rouvrir avec le réseau, puis de fermer toutes les instances et relancer, sans vider le stockage. La V2.2 ne voit pas les fiches terrain ajoutées par la V2.4 ; sauvegarder en V2.4 avant un retour arrière si possible et éviter les modifications dans V2.2 jusqu’au rétablissement de V2.4.
+
+## V2.5 — Stations météo
+
+Dans **Prévisions** et **Terrain**, ouvre les stations autour du secteur réellement sélectionné. Les numéros du radar représentent de vraies stations METAR ; le point vert est le lieu de pêche. Le radar reste disponible hors connexion, sans fond de carte ni trafic géographique. Le lien cartographique ouvre la station publique, jamais les coordonnées du lieu privé. Les favoris et les derniers relevés restent sur l’appareil.
+
+Le catalogue public NOAA/AWC, mis en forme avec `Test/generate-station-index.py`, est livré avec l’application. Relevés météo via [Datamask](https://www.datamask.org/api-docs) et NOAA NWS ; seules les références publiques ICAO sont demandées au service. Réseau principalement aéroportuaire, disponibilité variable : aucun relevé n’est estimé pour une station qui ne transmet pas. La pression QNH en station et la courbe modélisée Open-Meteo au lieu choisi sont séparées. La courbe peut être parcourue heure par heure.
+
+Le moteur Fishora est un moteur de règles qui s’exécute sur l’appareil, y compris sans réseau. Il croise milieu, observations, inventaire et données météo valides. Une alerte observée récemment à moins de 30 km est un motif de prudence, jamais un brevet de sécurité, et aucun relevé ne bonifie un score de pêche. Les valeurs anciennes sont datées et écartées des conseils. Pas d’IA générative ni de diagnostic photo automatisé. Le niveau marin modélisé ne remplace ni tables officielles ni bulletins de vigilance.
+
+Contrôles supplémentaires : `node --test Test/station.test.cjs`. Retour V2.4 : annuler le commit de livraison sur `main` pour retrouver `9fb4ce349477fb822aa4c17bb6d70ad79d449a2f`, puis vérifier GitHub Pages à la même adresse. Le schéma de stockage principal est inchangé ; les favoris météo seront de nouveau visibles en V2.5.
