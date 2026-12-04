@@ -33,3 +33,28 @@ Le catalogue public NOAA/AWC, mis en forme avec `Test/generate-station-index.py`
 Le moteur Fishora est un moteur de règles qui s’exécute sur l’appareil, y compris sans réseau. Il croise milieu, observations, inventaire et données météo valides. Une alerte observée récemment à moins de 30 km est un motif de prudence, jamais un brevet de sécurité, et aucun relevé ne bonifie un score de pêche. Les valeurs anciennes sont datées et écartées des conseils. Pas d’IA générative ni de diagnostic photo automatisé. Le niveau marin modélisé ne remplace ni tables officielles ni bulletins de vigilance.
 
 Contrôles supplémentaires : `node --test Test/station.test.cjs`. Retour V2.4 : annuler le commit de livraison sur `main` pour retrouver `9fb4ce349477fb822aa4c17bb6d70ad79d449a2f`, puis vérifier GitHub Pages à la même adresse. Le schéma de stockage principal est inchangé ; les favoris météo seront de nouveau visibles en V2.5.
+
+## V2.6 · Carte et préparation
+
+- Prévisions / Terrain : carte OpenStreetMap interactive et liste accessible
+  des 18 stations les plus proches dans les 120 km, avec distance à vol d’oiseau.
+  L’Atlas, les prévisions, le carnet et les inventaires restent accessibles.
+- Catalogue : l’index NOAA/AWC reste complété par 849 stations AEMET,
+  le port municipal de Marbella et 822 balises météo marines/côtières NDBC.
+  Les nouvelles balises ouvrent la source officielle ; disponibilité et fraîcheur
+  varient. Les METAR restent lisibles dans Fishora. Aucune mesure n’est inventée.
+- Terrain / Préparer ma sortie : aide au sac Vacances ou Pêche intensive.
+  Les rappels par milieu, accès, conditions utilisables et inventaire déclaré
+  sont distincts des autorisations, des bulletins et des marées à vérifier.
+  Les cases et les distances restent accessibles hors ligne ; la carte en ligne
+  et les sources externes ne sont pas téléchargées. Fond de carte optionnel
+  pour un spot privé. Stockage utilisateur `fishora_v2_data` inchangé.
+- Sources de métadonnées station :
+  [observations AEMET](https://www.aemet.es/es/eltiempo/observacion/ultimosdatos),
+  [port municipal](https://puertodeportivo.marbella.es/),
+  [registre NDBC](https://www.ndbc.noaa.gov/faq/activestations.shtml).
+  Instantané du 4 décembre 2026 ; régénération documentée dans
+  `Test/generate-local-stations.py`. Pas d’ajout de service payant.
+- Retour arrière : revert du squash V2.6 vers le contenu stable du commit
+  `6a25dfe349131b406b7ebec81095c210a580eedc`. Attendre le déploiement
+  Pages puis rouvrir l’application en ligne, sans effacer les données du site.

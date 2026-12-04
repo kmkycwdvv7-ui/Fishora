@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import os,re
 root=Path(__file__).resolve().parent
 if not (root/'index.html').exists():root=root.parent
-html=(root/'index.html').read_text().replace('<link rel="stylesheet" href="interface.css">','').replace('<script defer src="data.js"></script>','').replace('<script defer src="terrain.js"></script>','').replace('<script defer src="fishora-app-v25.js"></script>','').replace('<script defer src="station-weather.js"></script>','').replace('<link rel="stylesheet" href="weather.css">','')
+html=(root/'index.html').read_text().replace('<link rel="stylesheet" href="interface.css">','').replace('<script defer src="data.js"></script>','').replace('<script defer src="terrain.js"></script>','').replace('<script defer src="fishora-app-v26.js"></script>','').replace('<script defer src="station-weather.js"></script>','').replace('<link rel="stylesheet" href="weather.css">','')
 html=re.sub(r'<(?:script|link)\b[^>]*unpkg\.com[^>]*>(?:</script>)?', '', html)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
@@ -23,7 +23,7 @@ with sync_playwright() as p:
  if(String(u).includes('marine'))return {ok:true,json:async()=>({current:{wave_height:1,sea_surface_temperature:18,ocean_current_velocity:0.5},hourly:{time:times,wave_height:times.map(()=>1)}})};
  return {ok:true,json:async()=>({timezone:'Europe/Madrid',current:{temperature_2m:17,wind_speed_10m:14,pressure_msl:1018,precipitation:0},hourly:{time:times,temperature_2m:temp,wind_speed_10m:winds,precipitation_probability:prec,pressure_msl:pressure},daily:{time:days,sunrise:rises,sunset:sets}})};
  };}''')
- page.add_script_tag(content=(root/'data.js').read_text());page.add_script_tag(content=(root/'terrain.js').read_text());page.add_script_tag(content=(root/'station-weather.js').read_text());page.add_script_tag(content=(root/'fishora-app-v25.js').read_text());page.wait_for_timeout(550)
+ page.add_script_tag(content=(root/'data.js').read_text());page.add_script_tag(content=(root/'terrain.js').read_text());page.add_script_tag(content=(root/'station-weather.js').read_text());page.add_script_tag(content=(root/'fishora-app-v26.js').read_text());page.wait_for_timeout(550)
  print('PAGE',page.locator('h1').first.inner_text())
  page.locator('.modal .close').click()
  # source French gear -> external inventory
@@ -135,7 +135,7 @@ with sync_playwright() as p:
  moberr=[];mob.on('pageerror',lambda e:moberr.append(str(e)))
  mob.set_content(html,wait_until='domcontentloaded');mob.add_style_tag(content=(root/'interface.css').read_text())
  mob.evaluate("() => {window.fetch=async()=>{throw Error('offline')}}")
- mob.add_script_tag(content=(root/'data.js').read_text());mob.add_script_tag(content=(root/'terrain.js').read_text());mob.add_script_tag(content=(root/'station-weather.js').read_text());mob.add_script_tag(content=(root/'fishora-app-v25.js').read_text());mob.wait_for_timeout(450)
+ mob.add_script_tag(content=(root/'data.js').read_text());mob.add_script_tag(content=(root/'terrain.js').read_text());mob.add_script_tag(content=(root/'station-weather.js').read_text());mob.add_script_tag(content=(root/'fishora-app-v26.js').read_text());mob.wait_for_timeout(450)
  if mob.locator('.modal .close').count():mob.locator('.modal .close').click()
  mob.locator('.bottom-nav [data-page=plan]').click();mob.wait_for_timeout(100)
  assert mob.locator('#planForm').count()==1
