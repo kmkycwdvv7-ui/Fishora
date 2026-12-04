@@ -1,17 +1,17 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 from datetime import datetime, timedelta
-import re
+import os,re
 root=Path(__file__).resolve().parent
 if not (root/'index.html').exists():root=root.parent
-html=(root/'index.html').read_text().replace('<link rel="stylesheet" href="styles.css">','').replace('<script defer src="data.js"></script>','').replace('<script defer src="app.js"></script>','')
+html=(root/'index.html').read_text().replace('<link rel="stylesheet" href="interface.css">','').replace('<script defer src="data.js"></script>','').replace('<script defer src="terrain.js"></script>','').replace('<script defer src="fishora-app.js"></script>','')
 html=re.sub(r'<(?:script|link)\b[^>]*unpkg\.com[^>]*>(?:</script>)?', '', html)
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
  page=b.new_page(viewport={'width':1440,'height':900},accept_downloads=True);page.set_default_timeout(5000)
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda dialog:dialog.accept())
  page.set_content(html,wait_until='domcontentloaded')
- page.add_style_tag(content=(root/'styles.css').read_text())
+ page.add_style_tag(content=(root/'interface.css').read_text())
  page.evaluate("""() => {const mem=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),clear:()=>mem.clear(),key:i=>Array.from(mem.keys())[i]||null,get length(){return mem.size}}})}""")
  page.evaluate('''() => { window.fetch = async (u) => {
  if(String(u).includes('species_counts'))return {ok:true,json:async()=>({results:[{count:4,taxon:{name:'Dicentrarchus labrax',preferred_common_name:'Bar'}}]})};
@@ -23,7 +23,7 @@ with sync_playwright() as p:
  if(String(u).includes('marine'))return {ok:true,json:async()=>({current:{wave_height:1,sea_surface_temperature:18,ocean_current_velocity:0.5},hourly:{time:times,wave_height:times.map(()=>1)}})};
  return {ok:true,json:async()=>({timezone:'Europe/Madrid',current:{temperature_2m:17,wind_speed_10m:14,pressure_msl:1018,precipitation:0},hourly:{time:times,temperature_2m:temp,wind_speed_10m:winds,precipitation_probability:prec,pressure_msl:pressure},daily:{time:days,sunrise:rises,sunset:sets}})};
  };}''')
- page.add_script_tag(content=(root/'data.js').read_text());page.add_script_tag(content=(root/'app.js').read_text());page.wait_for_timeout(550)
+ page.add_script_tag(content=(root/'data.js').read_text());page.add_script_tag(content=(root/'terrain.js').read_text());page.add_script_tag(content=(root/'fishora-app.js').read_text());page.wait_for_timeout(550)
  print('PAGE',page.locator('h1').first.inner_text())
  page.locator('.modal .close').click()
  # source French gear -> external inventory
@@ -133,9 +133,9 @@ with sync_playwright() as p:
  # mobile UI
  mob=b.new_page(viewport={'width':390,'height':844},is_mobile=True,device_scale_factor=2)
  moberr=[];mob.on('pageerror',lambda e:moberr.append(str(e)))
- mob.set_content(html,wait_until='domcontentloaded');mob.add_style_tag(content=(root/'styles.css').read_text())
+ mob.set_content(html,wait_until='domcontentloaded');mob.add_style_tag(content=(root/'interface.css').read_text())
  mob.evaluate("() => {window.fetch=async()=>{throw Error('offline')}}")
- mob.add_script_tag(content=(root/'data.js').read_text());mob.add_script_tag(content=(root/'app.js').read_text());mob.wait_for_timeout(450)
+ mob.add_script_tag(content=(root/'data.js').read_text());mob.add_script_tag(content=(root/'terrain.js').read_text());mob.add_script_tag(content=(root/'fishora-app.js').read_text());mob.wait_for_timeout(450)
  if mob.locator('.modal .close').count():mob.locator('.modal .close').click()
  mob.locator('.bottom-nav [data-page=plan]').click();mob.wait_for_timeout(100)
  assert mob.locator('#planForm').count()==1

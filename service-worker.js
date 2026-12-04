@@ -1,16 +1,23 @@
 'use strict';
-// Only local app files are pre-cached. External weather/marine, map tiles and APIs are NEVER batch downloaded.
-const CACHE='fishora-v2-2-20261102-1';
-const APP=['./','./index.html','./styles.css','./data.js','./app.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fishora-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+// Only Fishora files are stored here. No batch download of maps or remote APIs.
+const CACHE='fishora-v2-4-carnet-1';
+const APP=['./','./index.html','./interface.css','./chart.svg','./data.js','./terrain.js','./fishora-app.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const scoped=name=>new URL(name,self.registration.scope).href;
+const assets=new Set(APP.map(scoped));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>
+ cache.addAll(APP.map(p=>new Request(scoped(p),{cache:'reload'}))))));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith('fishora-')&&key!==CACHE)await caches.delete(key);
+ await self.clients.claim();
+})()));
 self.addEventListener('fetch',event=>{
-  const req=event.request;
-  if(req.method!=='GET')return;
-  const u=new URL(req.url);
-  if(u.origin!==self.location.origin)return; // Respect CDN/API/OSM server caching policies.
-  event.respondWith(caches.match(req).then(cached=>{
-    const network=fetch(req).then(response=>{if(response.ok){let copy=response.clone();caches.open(CACHE).then(c=>c.put(req,copy)).catch(()=>{});}return response;}).catch(()=>cached||Response.error());
-    return cached||network;
-  }));
+ const req=event.request,u=new URL(req.url);
+ if(req.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;
+ const canonical=u.origin+u.pathname;
+ if(!assets.has(canonical))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  const local=await cache.match(req.mode==='navigate'?scoped('./index.html'):canonical);
+  return local||fetch(req);
+ })());
 });
