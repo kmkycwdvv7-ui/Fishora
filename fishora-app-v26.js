@@ -293,7 +293,7 @@ function fieldStationCaution(loc,now=Date.now()){
 const stationStamp=t=>t?new Date(t).toLocaleString('fr-FR',{timeZone:'UTC',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' UTC':'—';
 const stationSource=n=>({aemet:'AEMET · station terrestre',port:'Ville de Marbella · station portuaire',ndbc:'NOAA / partenaires · station marine',metar:'NOAA / Datamask · station d’aéroport'})[n.type]||'Station météo';
 function officialStation(n){
- if(n.type==='aemet')return 'https://www.aemet.es/es/eltiempo/observacion/ultimosdatos?l='+n.id.slice(3)+'&w=0';
+ if(n.type==='aemet')return 'https://www.aemet.es/es/eltiempo/observacion/ultimosdatos?k=esp&amp;l='+n.id.slice(3)+'';
  if(n.type==='port')return 'https://puertodeportivo.marbella.es/#meteo';
  if(n.type==='ndbc')return 'https://www.ndbc.noaa.gov/station_page.php?station='+n.id.slice(2).toLowerCase();
  return '';
