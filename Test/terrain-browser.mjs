@@ -93,9 +93,16 @@ try {
    assert.ok(await dlg.locator('.st-list button').count()>=1);
    if(leaflet){
     await dlg.locator('.st-map-pin').first().waitFor();
-    let timer;
-    try{assert.ok(await Promise.race([tileSeen,new Promise(r=>{timer=setTimeout(()=>r(false),5000);})]));}finally{clearTimeout(timer);}
-    assert.ok(tileRequests>0);
+    if(process.env.FE_BROWSER==='webkit'){
+     // In this WebKit runner the tile images can bypass context routing.
+     await page.waitForFunction(()=>[...document.querySelectorAll('#stationMap img.leaflet-tile')].some(img=>img.naturalWidth>0));
+    }else{
+     let timer;
+     try{assert.ok(await Promise.race([tileSeen,new Promise(r=>{timer=setTimeout(()=>r(false),5000);})]));}finally{clearTimeout(timer);}
+     assert.ok(tileRequests>0);
+    }
+    const height=await dlg.locator('#stationMap').evaluate(el=>el.clientHeight);
+    assert.ok(height>=220&&height<=400,'bounded map height '+height);
     const oldMap=await dlg.locator('#stationMap').elementHandle();
     await dlg.locator('.st-list [data-id=LEAL]').click();
     assert.ok(await oldMap.evaluate(e=>e.isConnected));
