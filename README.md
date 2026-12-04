@@ -58,3 +58,13 @@ Contrôles supplémentaires : `node --test Test/station.test.cjs`. Retour V2.4 :
 - Retour arrière : revert du squash V2.6 vers le contenu stable du commit
   `6a25dfe349131b406b7ebec81095c210a580eedc`. Attendre le déploiement
   Pages puis rouvrir l’application en ligne, sans effacer les données du site.
+
+## V2.7 · Cap pêche
+
+Cinq entrées constantes : **Sortie, Carte, Carnet, Matériel, Outils**. La fiche de sortie relie le lieu sélectionné, la météo modélisée et son graphique, les stations, les repères publics, des signalements naturalistes historiques et des conseils de technique. Mode terrain, planification et créneaux, atlas avancé, guide, agenda et listes, inventaire et transferts, chronomètre et suivi des sessions, photos, mesures et sauvegardes restent accessibles. Les anciennes URLs continuent à fonctionner ; la carte détaillée est sous « Atlas avancé ».
+
+La saisie de phrases en français fonctionne avec un analyseur local (lieu, jour, milieu, technique et accès simples), sans IA générative ni envoi de la phrase entière. Seul le lieu à chercher est transmis au géocodeur. Spots, participants, notes et prises restent dans le stockage local. Les points propres à une session se retrouvent dans le carnet, qui filtre aussi les sorties historiques sans les modifier. Jusqu’à neuf fiches Cap pêche sont gardées explicitement hors ligne. Pas de stockage massif des tuiles, prévision hors ligne non actualisée. Les fournisseurs consultés utilisent les coordonnées de la destination ; pour les spots privés, la fiche demande l’accord avant de les transmettre ou de charger le fond de carte local.
+
+Sources : prévision [Open-Meteo](https://open-meteo.com/en/docs) et [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api), points ouverts [OpenStreetMap](https://www.openstreetmap.org/copyright), observations historiques iNaturalist et stations inchangées. Neuf repères approximatifs de plage autour de Marbella restent disponibles même sans Overpass ; ils proviennent des milieux de segments UTM 30N ETRS89 du [catalogue BOJA](https://www.juntadeandalucia.es/boja/2021/94/56), convertis en latitude/longitude. Ce ne sont ni des points d’accès validés ni des lieux autorisés à pêcher. La météo, les observations et l’application ne remplacent ni les règles, ni les alertes, ni les horaires de marée locaux.
+
+Retour arrière : annuler le commit de fusion V2.7 sur `main` pour restaurer le contenu de `68d49fba9708c174be75ff87546aa547aa038929` (V2.6). Attendre GitHub Pages et vérifier les octets livrés. Garder la même adresse et ne pas vider le stockage. La V2.6 peut ouvrir le carnet et les inventaires V2.7 ; les nouvelles fiches et les participants sont masqués mais restent dans le stockage.
