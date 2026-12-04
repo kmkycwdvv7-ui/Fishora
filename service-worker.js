@@ -1,7 +1,7 @@
 'use strict';
 // Only Fishora files are stored here. No batch download of maps or remote APIs.
-const CACHE='fishora-v2-4-carnet-1';
-const APP=['./','./index.html','./interface.css','./chart.svg','./data.js','./terrain.js','./fishora-app.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='fishora-v2-5-stations-1';
+const APP=['./','./index.html','./interface.css','./chart.svg','./data.js','./terrain.js','./weather.css','./station-weather.js','./station-index.json','./fishora-app-v25.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const scoped=name=>new URL(name,self.registration.scope).href;
 const assets=new Set(APP.map(scoped));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>

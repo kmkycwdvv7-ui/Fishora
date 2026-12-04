@@ -7,8 +7,8 @@ import {join,extname} from 'node:path';
 const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const source=fileURLToPath(new URL('../',import.meta.url));
 const dir='/Fishora/';
-const allowed=new Set(['index.html','interface.css','chart.svg','data.js','terrain.js','fishora-app.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
-const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const allowed=new Set(['index.html','interface.css','chart.svg','weather.css','station-weather.js','station-index.json','data.js','terrain.js','fishora-app-v25.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']);
+const types={'.json':'application/json','.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 let outage=false;const server=createServer(async(req,res)=>{
  if(outage){res.writeHead(503).end('offline network fixture');return}
  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(dir.length)||'index.html';
@@ -38,8 +38,12 @@ try {
      let result;
      if(url.hostname==='geocoding-api.open-meteo.com')result={results:[{name:'Alicante',admin1:'Valencia',country:'Espagne',country_code:'ES',latitude:38.34,longitude:-0.48}]};
      else if(url.hostname==='api.open-meteo.com')result=data;
+     else if(url.hostname==='www.datamask.org'){
+      const id=url.pathname.split('/').pop();
+      result={icao:id,decoded:{station:id,issued:new Date().toISOString(),temperature:{temp:17,dewpoint:9},wind:{direction:270,speedKt:27,gustKt:34},qnh:{hpa:1030},weather:[]}};
+     }
      else if(url.hostname==='api.inaturalist.org')result={results:[{count:4,taxon:{name:'Perca fluviatilis'}}]};
-     else if(url.hostname==='overpass.kumi.systems')result={elements:[{type:'way',id:1,tags:{name:'Rivière de démonstration',waterway:'river'},center:{lat:38.35,lon:-0.48}}]};
+     else if(url.hostname==='overpass.kumi.systems'||url.hostname==='overpass-api.de')result={elements:[{type:'way',id:1,tags:{name:'Rivière de démonstration',waterway:'river'},center:{lat:38.35,lon:-0.48}}]};
      return result?Promise.resolve(new Response(JSON.stringify(result),{headers:{'content-type':'application/json'}})):Promise.reject(Error('External traffic disabled in tests'));
     };
    },forecast());
@@ -75,6 +79,21 @@ try {
    await page.locator('#terrainGeoResults button').first().click();
    await page.getByRole('button',{name:'Actualiser les conditions'}).click();
    await page.getByText('Conditions actualisées et conservées sur cet appareil.',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Voir les stations météo'}).click();
+   let dlg=page.getByRole('dialog',{name:'Stations météo alentour'});
+   await dlg.locator('.st-facts').getByText(/1\s?030/).first().waitFor();
+   assert.ok(await dlg.locator('.st-pin').count()>=1);
+   const id=await dlg.locator('.st-observation .over').textContent();
+   assert.match(id,/LEAL/);
+   const fav=dlg.getByRole('button',{name:'Mettre en favori'});
+   await fav.click();
+   assert.equal(await dlg.getByRole('button',{name:'Retirer des favoris'}).getAttribute('aria-pressed'),'true');
+   assert.match(await dlg.getByRole('link',{name:'Voir la station sur la carte'}).getAttribute('href'),/^https:\/\/www\.openstreetmap\.org\//);
+   await dlg.getByRole('button',{name:'Fermer'}).click();
+   await page.getByText('Priorité au repli.',{exact:true}).waitFor();
+   assert.equal(await page.locator('.field-slots').count(),0);
+   assert.equal(await page.locator('.field-tactic').count(),0);
+
    await page.getByRole('button',{name:'Évaluer un endroit'}).click();
    await page.getByRole('button',{name:'Chercher des lieux d’eau'}).click();
    await page.getByText('Rivière de démonstration',{exact:true}).waitFor();
@@ -103,6 +122,11 @@ try {
    await page.getByText('Rivière de démonstration',{exact:true}).waitFor();
    assert.match(await page.locator('.field-shell').innerText(),/Vérifier la berge nord|hors connexion/i);
    assert.match(await page.locator('.field-shell').innerText(),/Leurre de test/);
+   await page.getByRole('button',{name:'Voir les stations météo'}).click();
+   dlg=page.getByRole('dialog',{name:'Stations météo alentour'});
+   await dlg.getByText(/Relevé enregistré/).waitFor();
+   assert.equal(await dlg.getByRole('button',{name:'Actualiser le relevé'}).isEnabled(),false);
+   await dlg.getByRole('button',{name:'Fermer'}).click();
    await page.getByLabel('Ce que j’observe').selectOption('rising');
    await page.getByText('Priorité au repli.',{exact:true}).waitFor();
    assert.equal(await page.locator('.field-slots').count(),0);
@@ -116,6 +140,13 @@ try {
     }
     await page.waitForFunction(route=>document.body.dataset.view===route,role);
     assert.equal(await page.locator('main h1').count(),1,role);
+    if(role==='forecast'){
+     await page.locator('#pressureHour').waitFor();
+     await page.locator('#pressureHour').fill('12');
+     assert.match(await page.locator('label[for=pressureHour]').textContent(),/12h/);
+     assert.equal(await page.getByRole('button',{name:'Voir les stations',exact:true}).count(),1);
+    }
+
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),width+' '+role);
    }
    const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('fishora_v2_data')));
