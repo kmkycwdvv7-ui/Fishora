@@ -7,10 +7,10 @@ import {fileURLToPath} from 'node:url';
 import {extname} from 'node:path';
 const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const root=fileURLToPath(new URL('../',import.meta.url));
-const files=['index.html','app.js','styles.css','data.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','chart.svg','interface.css','fishora-app.js','terrain.js'];
+const files=['index.html','app.js','styles.css','data.js','service-worker.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','chart.svg','interface.css','fishora-app.js','terrain.js','fishora-app-v25.js','station-weather.js','station-index.json','weather.css'];
 const old=new Map(files.slice(0,9).map(f=>[f,execFileSync('git',['show','69379ba:'+f],{cwd:root})]));
 let modern=false;
-const types={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.json':'application/json','.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const srv=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
  const f=path==='/Fishora/'?'index.html':path.slice('/Fishora/'.length);
@@ -42,18 +42,18 @@ try{
  if(await q.evaluate(()=>window.FishoraTest?.version)==='2.2'){
   await q.waitForFunction(async()=>{
    const r=await caches.match(new URL('./',location.href));
-   return r&&(await r.text()).includes('fishora-app.js');
+   return r&&(await r.text()).includes('fishora-app-v25.js');
   });
   await q.reload();
  }
  await q.getByRole('heading',{name:'Cap sur l’eau.'}).waitFor();
- assert.equal(await q.evaluate(()=>window.FishoraTest.version),'2.4');
+ assert.equal(await q.evaluate(()=>window.FishoraTest.version),'2.5');
  assert.deepEqual(await q.evaluate(()=>JSON.parse(localStorage.getItem('fishora_v2_data'))),sample);
  assert.equal(await q.evaluate(()=>document.body.dataset.theme),'dark');
  await q.goto(url+'#gear');await q.getByRole('heading',{name:'Mon matériel'}).waitFor();
  await q.getByText('Leurre de test',{exact:true}).waitFor();
- assert.ok(await q.evaluate(()=>caches.keys().then(keys=>keys.includes('fishora-v2-4-carnet-1'))));
+ assert.ok(await q.evaluate(()=>caches.keys().then(keys=>keys.includes('fishora-v2-5-stations-1'))));
  await c.setOffline(true);
  await q.reload();await q.getByText('Leurre de test',{exact:true}).waitFor();
- console.log('PASS upgrade V2.2 → V2.4, stockage inchangé et accès hors ligne');
+ console.log('PASS upgrade V2.2 → V2.5, stockage inchangé et accès hors ligne');
 }finally{await c.close();await browser.close();await new Promise(r=>srv.close(r));}
