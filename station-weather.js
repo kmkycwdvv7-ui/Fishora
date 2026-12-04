@@ -9,11 +9,12 @@
   const k=Math.sin(rad(b.lat-a.lat)/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(rad(delta(b.lon,a.lon))/2)**2;
   return 12742*Math.asin(Math.sqrt(Math.max(0,Math.min(k,1))));
  }
- function nearby(list,point){
+ const validId=id=>typeof id==='string' && /^(?:[A-Z][A-Z0-9]{3}|ES-[A-Z0-9]{4,6}|B-[A-Z0-9]{4,8}|PORT-MARBELLA)$/.test(id);
+ function nearby(list,point,limit=8){
   if(!(Math.abs(point?.lat)<=90&&Math.abs(point?.lon)<=180)||!point?.confirmed)return [];
-  return (Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&/^[A-Z][A-Z0-9]{3}$/.test(r[0])&&typeof r[1]==='string'&&typeof r[2]==='number'&&typeof r[3]==='number'&&Math.abs(r[2])<=90&&Math.abs(r[3])<=180)
-    .map(([id,name,lat,lon,country])=>({id,name,lat,lon,country}))
-    .map(s=>({...s,km:distance(point,s)})).filter(s=>s.km<=radius).sort((a,b)=>a.km-b.km||a.id.localeCompare(b.id)).slice(0,8);
+  return (Array.isArray(list)?list:[]).filter(r=>Array.isArray(r)&&validId(r[0])&&typeof r[1]==='string'&&typeof r[2]==='number'&&typeof r[3]==='number'&&Math.abs(r[2])<=90&&Math.abs(r[3])<=180)
+    .map(([id,name,lat,lon,country,type])=>({id,name,lat,lon,country,type:type||'metar'}))
+    .map(s=>({...s,km:distance(point,s)})).filter(s=>s.km<=radius).sort((a,b)=>a.km-b.km||a.id.localeCompare(b.id)).slice(0,limit);
  }
  function position(point,s){
   const bearing=Math.atan2(Math.sin(rad(delta(s.lon,point.lon)))*Math.cos(rad(s.lat)),
@@ -42,6 +43,6 @@
   if(r.wind!==null&&r.wind>=45)return 'Vent fort mesuré à la station proche';
   return '';
  }
- const api={nearby,position,normalize,usable,caution,radius};
+ const api={nearby,position,normalize,usable,caution,radius,validId};
  if(typeof module==='object'&&module.exports)module.exports=api;else host.FishoraStation=api;
 })(typeof globalThis==='object'?globalThis:this);
